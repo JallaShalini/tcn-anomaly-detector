@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.DS_Store
+.env
+
+# Data and models (can be regenerated)
+data/raw/
+data/processed/
+models/
+results/
+!results/examples/

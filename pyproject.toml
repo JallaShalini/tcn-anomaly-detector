@@ -1,0 +1,9 @@
+[project]
+name = "tcn-anomaly-detector"
+version = "0.1.0"
+description = "TCN autoencoder-based time-series anomaly detection with Streamlit dashboard."
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+python_files = ["test_*.py"]
