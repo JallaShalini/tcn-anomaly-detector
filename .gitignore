@@ -1,10 +1,19 @@
+# Virtual environments
 .venv/
+
+# Python bytecode
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
+
+# Jupyter notebook checkpoints
 .ipynb_checkpoints/
+
+# OS / editor artifacts
 .DS_Store
+
+# Local environment variables
 .env
 
 # Data and models (can be regenerated)

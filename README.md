@@ -258,6 +258,52 @@ tcn-anomaly-detector/
 		logging_config.yaml
 ```
 
+### Key files and directories
+
+- Root files
+	- `docker-compose.yml` – Docker Compose service definition for the Streamlit app.
+	- `Dockerfile` – Image build instructions (Python base image + project code).
+	- `.env.example` – Sample environment configuration; copy to `.env` and adjust.
+	- `submission.json` – Compact JSON summary of dataset and hyperparameters.
+	- `README.md` – Project documentation and usage instructions.
+	- `requirements.txt` – Python dependencies for the project.
+	- `pyproject.toml` – Tooling configuration (pytest, etc.).
+	- `.gitignore` – Git ignore rules (venv, data, models, results, etc.).
+	- `Makefile` – Optional convenience targets for common commands.
+
+- `app/` – Streamlit dashboard package.
+	- `main.py` – Main app entrypoint; defines tabs and "Generate Full Report".
+	- `utils.py` – Shared helpers for loading data/models and computing metrics.
+	- `components/` – Plotly-based visual components (signal, anomaly, contributions).
+
+- `scripts/` – CLI scripts that implement the offline pipeline.
+	- `preprocess_data.py` – Download (or synthesize) data and create windowed arrays.
+	- `train.py` – Train the TCN autoencoder and save `models/tcn_autoencoder.pth`.
+	- `evaluate.py` – Compute reconstruction errors and anomaly CSV outputs.
+	- `generate_report.py` – Headless generator for `results/streamlit_report.json`.
+
+- `models/` – Directory for trained model checkpoints (created by `train.py`).
+
+- `data/` – Raw and processed data folders.
+	- `raw/` – Original CSV/zip files (real or synthetic).
+	- `processed/` – Windowed NumPy arrays and scaler artifacts.
+
+- `results/` – Evaluation outputs and logs.
+	- `anomaly_scores.csv` – Per-timestep raw and smoothed reconstruction errors.
+	- `anomalies_percentile.csv` – Anomalies from percentile thresholding.
+	- `anomalies_pot.csv` – Anomalies from POT (Generalized Pareto) thresholding.
+	- `streamlit_report.json` – Summary JSON emitted by the dashboard/report script.
+	- `training_log.csv` – Epoch-wise training loss history.
+	- `examples/` – Example CSVs illustrating expected evaluation output format.
+
+- `docs/` – Additional documentation, including TCN vs LSTM comparison.
+
+- `tests/` – Pytest suite for preprocessing, training, and evaluation.
+
+- `notebooks/` – Jupyter notebook(s) for exploratory analysis.
+
+- `configs/` – Logging and other configuration files.
+
 ## Scripts and Pipeline
 
 - `scripts/preprocess_data.py` – downloads the NASA SMAP / MSL dataset
