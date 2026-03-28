@@ -90,13 +90,16 @@ errors.
 1. **Preprocess data**
 
 	 ```bash
+	 # Recommended for local development without real dataset access
+	 export USE_SYNTHETIC_FALLBACK=1  # PowerShell: $env:USE_SYNTHETIC_FALLBACK="1"
 	 python scripts/preprocess_data.py
 	 ```
 
 	 This script:
 
-	 - Downloads and prepares the NASA SMAP / MSL dataset (or synthetic
-		 fallback if enabled and the real dataset cannot be reached).
+	 - Downloads and prepares the NASA SMAP / MSL dataset (or, when
+		 `USE_SYNTHETIC_FALLBACK=1`, generates a synthetic replacement if the
+		 real dataset cannot be reached).
 	 - Fits a scaler on the training portion of the timeline.
 	 - Windows the scaled series into fixed-length segments.
 	 - Splits into training and test windows.
@@ -158,7 +161,9 @@ errors.
 	 - Shows smoothed anomaly scores and thresholds.
 	 - Provides per-channel contribution charts for selected anomalies.
 	 - Exposes a **Generate Full Report** button that writes
-		 `results/streamlit_report.json` and offers it for download.
+		 `results/streamlit_report.json` and offers it for download. The
+		 report JSON contains the top-level keys `signalData`,
+		 `reconstructionData`, `anomalyScores`, and `channelContributions`.
 
 ## Docker Usage
 
@@ -214,9 +219,11 @@ tcn-anomaly-detector/
 		preprocess_data.py
 		train.py
 		evaluate.py
+		generate_report.py
 
 	models/
 		.gitkeep
+		tcn_autoencoder.pth
 
 	data/
 		raw/
@@ -228,6 +235,7 @@ tcn-anomaly-detector/
 		anomalies_percentile.csv
 		anomalies_pot.csv
 		streamlit_report.json
+		training_log.csv
 		examples/
 			anomaly_scores_example.csv
 			anomalies_percentile_example.csv
@@ -252,20 +260,28 @@ tcn-anomaly-detector/
 
 ## Scripts and Pipeline
 
-- `scripts/preprocess_data.py` – downloads the NASA SMAP dataset,
+- `scripts/preprocess_data.py` – downloads the NASA SMAP / MSL dataset
+	(or generates a synthetic fallback when `USE_SYNTHETIC_FALLBACK=1`),
 	performs normalization, windows the time series, and writes
-	`data/processed/train.npy`, `data/processed/test.npy`, and
-	`data/processed/scaler.pkl`.
+	`data/processed/train.npy`, `data/processed/test.npy`,
+	`data/processed/scaler.pkl`, and
+	`data/processed/window_start_indices.npy`.
 - `scripts/train.py` – builds and trains the TCN autoencoder using the
-	processed training data and saves `models/tcn_autoencoder.pth`.
+	processed training data, logs losses to `results/training_log.csv`,
+	and saves `models/tcn_autoencoder.pth`.
 - `scripts/evaluate.py` – loads the trained model and test data,
 	computes reconstruction errors, applies percentile and POT
 	thresholding, and writes the required CSV artifacts into `results/`.
+- `scripts/generate_report.py` – headless helper that mirrors the
+	Streamlit app's data loading and calls `generate_full_report` to
+	produce `results/streamlit_report.json` without needing to click the
+	button in the UI (useful for CI and Docker-based QA).
 
 ## Tests
 
-Basic test stubs are provided under `tests/`. Once the core pipeline is
-implemented, these can be expanded and run with:
+Automated tests live under `tests/` and cover preprocessing, training,
+and evaluation behaviour on a temporary synthetic dataset. Run them
+from the project root (with the virtual environment activated) using:
 
 ```bash
 pytest
@@ -284,12 +300,13 @@ observed on the synthetic dataset used during development.
 In the environment where this project was developed, the public S3
 bucket that hosts the Telemanom `data.zip` archive for the NASA SMAP /
 MSL datasets was not reachable (HTTP 403 / DNS errors). As a result,
-the full preprocessing and training pipeline could not be executed on
-the real spacecraft data locally.
+local experiments were run exclusively on the synthetic fallback data
+generated when `USE_SYNTHETIC_FALLBACK=1`.
 
-Nevertheless, all scripts and configuration files are implemented to
-use the Telemanom NASA SMAP / MSL release as specified in the project
+All scripts and configuration files are nevertheless implemented to use
+the Telemanom NASA SMAP / MSL release as specified in the project
 resources. In an evaluation environment with working access to that S3
-bucket, running `scripts/preprocess_data.py` followed by
-`scripts/train.py` and `scripts/evaluate.py` should reproduce the
-intended end-to-end workflow.
+bucket, running `scripts/preprocess_data.py` with
+`USE_SYNTHETIC_FALLBACK=0` (the default), followed by
+`scripts/train.py` and `scripts/evaluate.py`, should reproduce the
+intended end-to-end workflow on the real dataset.
